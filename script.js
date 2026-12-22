@@ -1,44 +1,113 @@
-const menuToggle = document.querySelector(".menu-toggle");
-const navLinks = document.querySelector(".nav-links");
-const topBtn = document.getElementById("topBtn");
+const menuButton = document.querySelector('.menu-toggle');
+const nav = document.querySelector('#primary-nav');
+const navLinks = [...document.querySelectorAll('.nav a[href^="#"]')].filter(link => !link.classList.contains('nav-cta'));
+const sections = [...document.querySelectorAll('main section[id]')];
+const backToTop = document.querySelector('.back-to-top');
+const settingsPanel = document.querySelector('#settings-panel');
+const settingsBackdrop = document.querySelector('#settings-backdrop');
+const settingsButton = document.querySelector('.settings-toggle');
+const closeSettingsButton = document.querySelector('#close-settings');
 
-menuToggle.addEventListener("click", () => {
-  navLinks.classList.toggle("open");
-  menuToggle.textContent = navLinks.classList.contains("open") ? "✕" : "☰";
+function closeMenu() {
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.setAttribute('aria-label', 'Open navigation');
+  nav.classList.remove('open');
+}
+
+menuButton.addEventListener('click', () => {
+  const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
+  menuButton.setAttribute('aria-expanded', String(!isOpen));
+  menuButton.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
+  nav.classList.toggle('open', !isOpen);
+});
+nav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+
+function setTheme(theme) {
+  document.body.classList.remove('theme-green', 'theme-purple');
+  if (theme === 'green') document.body.classList.add('theme-green');
+  if (theme === 'purple') document.body.classList.add('theme-purple');
+  localStorage.setItem('portfolioTheme', theme);
+  document.querySelectorAll('[data-theme]').forEach(button => {
+    const selected = button.dataset.theme === theme;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function setScale(scale) {
+  const boundedScale = Math.min(1.15, Math.max(0.9, scale));
+  document.documentElement.style.setProperty('--page-scale', String(boundedScale));
+  localStorage.setItem('portfolioFontScale', String(boundedScale));
+}
+
+function setTone(soft) {
+  document.body.classList.toggle('soft-navy', soft);
+  const button = document.querySelector('#darkModeBtn');
+  button.setAttribute('aria-pressed', String(!soft));
+  button.textContent = soft ? 'Soft navy · on' : 'Deep navy · on';
+  localStorage.setItem('darkMode', soft ? 'false' : 'true');
+}
+
+function openSettings() {
+  settingsPanel.classList.add('active');
+  settingsPanel.setAttribute('aria-hidden', 'false');
+  settingsBackdrop.classList.add('visible');
+  closeSettingsButton.focus();
+}
+
+function closeSettings() {
+  settingsPanel.classList.remove('active');
+  settingsPanel.setAttribute('aria-hidden', 'true');
+  settingsBackdrop.classList.remove('visible');
+  settingsButton.focus();
+}
+
+settingsButton.addEventListener('click', openSettings);
+closeSettingsButton.addEventListener('click', closeSettings);
+settingsBackdrop.addEventListener('click', closeSettings);
+document.querySelectorAll('[data-theme]').forEach(button => button.addEventListener('click', () => setTheme(button.dataset.theme)));
+document.querySelector('#font-down').addEventListener('click', () => setScale(Number(getComputedStyle(document.documentElement).getPropertyValue('--page-scale') || 1) - 0.05));
+document.querySelector('#font-up').addEventListener('click', () => setScale(Number(getComputedStyle(document.documentElement).getPropertyValue('--page-scale') || 1) + 0.05));
+document.querySelector('#font-reset').addEventListener('click', () => setScale(1));
+document.querySelector('#darkModeBtn').addEventListener('click', () => setTone(!document.body.classList.contains('soft-navy')));
+document.querySelector('#reset-settings').addEventListener('click', () => {
+  setTheme('blue');
+  setScale(1);
+  setTone(false);
 });
 
-document.querySelectorAll(".nav-links a").forEach(link => {
-  link.addEventListener("click", () => {
-    navLinks.classList.remove("open");
-    menuToggle.textContent = "☰";
-  });
+const savedTheme = localStorage.getItem('portfolioTheme') || 'blue';
+setTheme(savedTheme);
+setScale(Number(localStorage.getItem('portfolioFontScale') || 1));
+setTone(localStorage.getItem('darkMode') === 'false');
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (settingsPanel.classList.contains('active')) {
+    closeSettings();
+  } else if (menuButton.getAttribute('aria-expanded') === 'true') {
+    closeMenu();
+    menuButton.focus();
+  }
 });
 
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) entry.target.classList.add("visible");
+const sectionObserver = new IntersectionObserver(entries => {
+  const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+  if (!visible) return;
+  navLinks.forEach(link => {
+    const active = link.hash === `#${visible.target.id}`;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
   });
-}, { threshold: 0.12 });
+}, { rootMargin: '-22% 0px -62% 0px', threshold: [0, .15, .35, .6] });
+sections.forEach(section => sectionObserver.observe(section));
 
-document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
-
-window.addEventListener("scroll", () => {
-  topBtn.style.display = window.scrollY > 450 ? "block" : "none";
-});
-
-topBtn.addEventListener("click", () => {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
-const sections = document.querySelectorAll("main section[id]");
-const navItems = document.querySelectorAll(".nav-links a");
-
-window.addEventListener("scroll", () => {
-  let current = "";
-  sections.forEach(section => {
-    if (window.scrollY >= section.offsetTop - 180) current = section.id;
-  });
-  navItems.forEach(item => {
-    item.classList.toggle("active", item.getAttribute("href") === "#" + current);
-  });
+function updateBackToTop() {
+  backToTop.classList.toggle('visible', window.scrollY > 500);
+}
+window.addEventListener('scroll', updateBackToTop, { passive: true });
+updateBackToTop();
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 680) closeMenu();
 });
