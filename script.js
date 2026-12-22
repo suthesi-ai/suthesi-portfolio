@@ -115,39 +115,17 @@ window.addEventListener('resize', () => {
 const credentialDialog = document.querySelector('#credential-dialog');
 if (credentialDialog) {
   const credentialTitle = document.querySelector('#credential-title');
-  const credentialFrame = document.querySelector('.credential-frame');
-  const credentialImage = document.querySelector('.credential-image');
   const credentialMessage = document.querySelector('.credential-message');
   const credentialClose = document.querySelector('.credential-close');
 
-  document.querySelectorAll('.credential-trigger').forEach(card => {
+  document.querySelectorAll('.achievement-card.credential-trigger').forEach(card => {
     card.addEventListener('click', () => {
       credentialTitle.textContent = card.dataset.credentialTitle;
-      credentialFrame.hidden = true;
-      credentialImage.hidden = true;
-      credentialMessage.hidden = true;
-      credentialFrame.removeAttribute('src');
-      credentialImage.removeAttribute('src');
-      const source = card.dataset.credentialSrc;
-      if (source && /\.(?:png|jpe?g)(?:$|\?)/i.test(source)) {
-        credentialImage.src = source;
-        credentialImage.alt = `${card.dataset.credentialTitle} certificate`;
-        credentialImage.hidden = false;
-      } else if (source) {
-        credentialFrame.src = source;
-        credentialFrame.title = `${card.dataset.credentialTitle} certificate`;
-        credentialFrame.hidden = false;
-      } else {
-        credentialMessage.textContent = card.dataset.credentialMessage || 'No certificate scan is available for this item.';
-        credentialMessage.hidden = false;
-      }
+      credentialMessage.textContent = card.dataset.credentialMessage || 'No certificate scan is available for this achievement.';
+      credentialMessage.hidden = false;
       credentialDialog.showModal();
     });
   });
 
   credentialClose.addEventListener('click', () => credentialDialog.close());
-  credentialDialog.addEventListener('close', () => {
-    credentialFrame.removeAttribute('src');
-    credentialImage.removeAttribute('src');
-  });
 }
