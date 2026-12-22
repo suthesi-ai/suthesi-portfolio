@@ -129,7 +129,7 @@ if (credentialDialog) {
       credentialFrame.removeAttribute('src');
       credentialImage.removeAttribute('src');
       const source = card.dataset.credentialSrc;
-      if (source && /\.png(?:$|\?)/i.test(source)) {
+      if (source && /\.(?:png|jpe?g)(?:$|\?)/i.test(source)) {
         credentialImage.src = source;
         credentialImage.alt = `${card.dataset.credentialTitle} certificate`;
         credentialImage.hidden = false;
